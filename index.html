@@ -1,13 +1,753 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>maze-race</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+
+<head>
+  <meta charset="UTF-8">
+  <title>Maze Race: BFS vs DFS</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@300;500;700&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --neon-cyan: #00f3ff;
+      --neon-purple: #bc13fe;
+      --neon-green: #0aff0a;
+      --bg-dark: #05050a;
+      --glass-bg: rgba(16, 20, 30, 0.7);
+      --glass-border: rgba(0, 243, 255, 0.2);
+    }
+
+    body {
+      font-family: 'Rajdhani', sans-serif;
+      background: radial-gradient(circle at center, #1a1a2e 0%, #000000 100%);
+      color: #e0e0e0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Background Stars Effect */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image:
+        radial-gradient(white, rgba(255, 255, 255, .2) 2px, transparent 3px),
+        radial-gradient(white, rgba(255, 255, 255, .15) 1px, transparent 2px),
+        radial-gradient(white, rgba(255, 255, 255, .1) 2px, transparent 3px);
+      background-size: 550px 550px, 350px 350px, 250px 250px;
+      background-position: 0 0, 40px 60px, 130px 270px;
+      z-index: -1;
+      opacity: 0.6;
+    }
+
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      color: var(--neon-cyan);
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      text-shadow: 0 0 10px rgba(0, 243, 255, 0.7);
+      margin-bottom: 30px;
+    }
+
+    .controls {
+      margin-bottom: 20px;
+      display: flex;
+      gap: 15px;
+      align-items: center;
+      background: var(--glass-bg);
+      padding: 15px 25px;
+      border-radius: 15px;
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 0 20px rgba(0, 243, 255, 0.1);
+    }
+
+    button {
+      padding: 10px 20px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 14px;
+      background: rgba(0, 243, 255, 0.1);
+      color: var(--neon-cyan);
+      border: 1px solid var(--neon-cyan);
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      box-shadow: 0 0 5px rgba(0, 243, 255, 0.2);
+    }
+
+    button:hover {
+      background: var(--neon-cyan);
+      color: #000;
+      box-shadow: 0 0 20px rgba(0, 243, 255, 0.6);
+    }
+
+    button:disabled {
+      border-color: #555;
+      color: #555;
+      background: transparent;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 30px;
+      justify-content: center;
+      perspective: 1000px;
+    }
+
+    .canvas-wrapper {
+      background: var(--glass-bg);
+      padding: 15px;
+      border-radius: 15px;
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(10px);
+      text-align: center;
+      transition: transform 0.3s;
+    }
+
+    .canvas-wrapper:hover {
+      transform: translateY(-5px);
+      border-color: var(--neon-purple);
+      box-shadow: 0 0 20px rgba(188, 19, 254, 0.3);
+    }
+
+    h3 {
+      font-family: 'Orbitron', sans-serif;
+      color: var(--neon-purple);
+      margin: 0 0 10px 0;
+      font-size: 1.1rem;
+      text-shadow: 0 0 5px rgba(188, 19, 254, 0.5);
+    }
+
+    canvas {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: block;
+      border-radius: 5px;
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8);
+    }
+
+    .stats {
+      margin-top: 10px;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 16px;
+      color: #aaa;
+      font-weight: 500;
+    }
+
+    .info-section {
+      max-width: 800px;
+      margin-top: 30px;
+      background: var(--glass-bg);
+      padding: 25px;
+      border-radius: 15px;
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(10px);
+      color: #ccc;
+    }
+
+    .dashboard {
+      width: 100%;
+      max-width: 850px;
+      margin-bottom: 20px;
+      background: var(--glass-bg);
+      padding: 20px;
+      border-radius: 15px;
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(10px);
+      display: none;
+    }
+
+    .dashboard h2 {
+      font-family: 'Orbitron', sans-serif;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 8px rgba(0, 243, 255, 0.5);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      color: #eee;
+    }
+
+    th,
+    td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    th {
+      background-color: rgba(0, 243, 255, 0.1);
+      font-family: 'Orbitron', sans-serif;
+      color: var(--neon-cyan);
+      font-weight: normal;
+      letter-spacing: 1px;
+    }
+
+    label {
+      color: #fff;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 18px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Maze Race: BFS vs DFS</h1>
+
+  <div class="controls">
+    <button id="btnGen" onclick="generateMaze()">Generate New Maze</button>
+    <button id="btnRace" onclick="startRace()">Start Race</button>
+    <input type="file" id="fileInput" accept=".txt" style="display: none;" onchange="handleFileUpload(this)">
+    <button onclick="document.getElementById('fileInput').click()">Upload Maze</button>
+    <button onclick="downloadMazeGrid()">Download Maze</button>
+    <label style="margin-left: 10px; cursor: pointer;"><input type="checkbox" id="slowMotion"> Slow Motion</label>
+  </div>
+
+  <div id="resultsDashboard" class="dashboard">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <h2>Race Leaderboard</h2>
+      <button id="btnDownload" onclick="downloadCSV()">Download CSV</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Algorithm</th>
+          <th>Nodes Visited</th>
+          <th>Path Length</th>
+          <th>Time (s)</th>
+        </tr>
+      </thead>
+      <tbody id="resultsBody"></tbody>
+    </table>
+    <canvas id="resultsChart" style="margin-top: 20px; max-height: 300px;"></canvas>
+  </div>
+
+  <div class="container">
+    <div class="canvas-wrapper">
+      <h3>BFS (Breadth-First Search)</h3>
+      <canvas id="bfsCanvas" width="400" height="400"></canvas>
+      <div id="bfsStats" class="stats">Nodes visited: 0</div>
+    </div>
+    <div class="canvas-wrapper">
+      <h3>DFS (Depth-First Search)</h3>
+      <canvas id="dfsCanvas" width="400" height="400"></canvas>
+      <div id="dfsStats" class="stats">Nodes visited: 0</div>
+    </div>
+    <div class="canvas-wrapper">
+      <h3>A* (A-Star Search)</h3>
+      <canvas id="astarCanvas" width="400" height="400"></canvas>
+      <div id="astarStats" class="stats">Nodes visited: 0</div>
+    </div>
+    <div class="canvas-wrapper">
+      <h3>Dijkstra's Algorithm</h3>
+      <canvas id="dijkstraCanvas" width="400" height="400"></canvas>
+      <div id="dijkstraStats" class="stats">Nodes visited: 0</div>
+    </div>
+  </div>
+
+  <div class="info-section">
+    <h2>Project: AI Search Algorithms</h2>
+    <p>This project implements foundational search strategies such as:</p>
+    <ul>
+      <li><strong>Breadth-First Search (BFS)</strong> – explores breadth-wise to ensure the shortest path.</li>
+      <li><strong>Depth-First Search (DFS)</strong> – aggressively dives deep into paths before backtracking.</li>
+      <li><strong>A* Search (A-Star)</strong> – combines cost and heuristic to find optimal paths efficiently.</li>
+    </ul>
+    <p>These algorithms are applied to a grid maze pathfinding problem: navigating from start to goal using graph
+      traversal and heuristic guidance.</p>
+  </div>
+
+  <script>
+    // Configuration
+    let COLS = 20;
+    let ROWS = 20;
+    const SIZE = 20;
+    const WALL_COLOR = '#00f3ff'; // Neon Cyan
+    const FREE_COLOR = '#0a0a12'; // Dark Space
+    const VISITED_COLOR_BFS = 'rgba(0, 243, 255, 0.4)';
+    const VISITED_COLOR_DFS = 'rgba(188, 19, 254, 0.4)';
+    const VISITED_COLOR_ASTAR = 'rgba(255, 0, 100, 0.4)';
+    const VISITED_COLOR_DIJKSTRA = 'rgba(255, 165, 0, 0.4)';
+    const PATH_COLOR = '#fff'; // Bright white core
+    const START_COLOR = '#0aff0a';
+    const END_COLOR = '#ff0055';
+
+    let grid = [];
+    let startNode = { c: 0, r: 0 };
+    let endNode = { c: COLS - 1, r: ROWS - 1 };
+    let raceChart = null;
+    let raceResults = [];
+
+    // Setup Canvases
+    const bfsCanvas = document.getElementById('bfsCanvas');
+    const dfsCanvas = document.getElementById('dfsCanvas');
+    const astarCanvas = document.getElementById('astarCanvas');
+    const dijkstraCanvas = document.getElementById('dijkstraCanvas');
+    const bfsCtx = bfsCanvas.getContext('2d');
+    const dfsCtx = dfsCanvas.getContext('2d');
+    const astarCtx = astarCanvas.getContext('2d');
+    const dijkstraCtx = dijkstraCanvas.getContext('2d');
+
+    class Cell {
+      constructor(c, r) {
+        this.c = c;
+        this.r = r;
+        this.walls = { top: true, right: true, bottom: true, left: true };
+        this.visited = false;
+      }
+    }
+
+    function drawCell(ctx, cell, color = FREE_COLOR) {
+      const x = cell.c * SIZE;
+      const y = cell.r * SIZE;
+
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, SIZE, SIZE);
+
+      ctx.strokeStyle = WALL_COLOR;
+      ctx.lineWidth = 1;
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = WALL_COLOR;
+
+      ctx.beginPath();
+      if (cell.walls.top) { ctx.moveTo(x, y); ctx.lineTo(x + SIZE, y); }
+      if (cell.walls.right) { ctx.moveTo(x + SIZE, y); ctx.lineTo(x + SIZE, y + SIZE); }
+      if (cell.walls.bottom) { ctx.moveTo(x + SIZE, y + SIZE); ctx.lineTo(x, y + SIZE); }
+      if (cell.walls.left) { ctx.moveTo(x, y + SIZE); ctx.lineTo(x, y); }
+      ctx.stroke();
+
+      // Reset shadow for other elements
+      ctx.shadowBlur = 0;
+    }
+
+    function drawMaze(ctx) {
+      ctx.clearRect(0, 0, bfsCanvas.width, bfsCanvas.height);
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          drawCell(ctx, grid[r][c]);
+        }
+      }
+      drawRect(ctx, startNode.c, startNode.r, START_COLOR);
+      drawRect(ctx, endNode.c, endNode.r, END_COLOR);
+    }
+
+    function drawRect(ctx, c, r, color) {
+      ctx.fillStyle = color;
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = color;
+      ctx.fillRect(c * SIZE + 4, r * SIZE + 4, SIZE - 8, SIZE - 8);
+      ctx.shadowBlur = 0;
+    }
+
+    function generateMaze() {
+      grid = [];
+      // Reset start/end to defaults
+      startNode = { c: 0, r: 0 };
+      endNode = { c: COLS - 1, r: ROWS - 1 };
+
+      for (let r = 0; r < ROWS; r++) {
+        let row = [];
+        for (let c = 0; c < COLS; c++) {
+          row.push(new Cell(c, r));
+        }
+        grid.push(row);
+      }
+
+      // Recursive Backtracker Maze Generation
+      let stack = [];
+      let current = grid[0][0];
+      current.visited = true;
+
+      const getNeighbors = (cell) => {
+        let neighbors = [];
+        const { c, r } = cell;
+        if (r > 0 && !grid[r - 1][c].visited) neighbors.push({ cell: grid[r - 1][c], dir: 'top' });
+        if (c < COLS - 1 && !grid[r][c + 1].visited) neighbors.push({ cell: grid[r][c + 1], dir: 'right' });
+        if (r < ROWS - 1 && !grid[r + 1][c].visited) neighbors.push({ cell: grid[r + 1][c], dir: 'bottom' });
+        if (c > 0 && !grid[r][c - 1].visited) neighbors.push({ cell: grid[r][c - 1], dir: 'left' });
+        return neighbors;
+      };
+
+      stack.push(current);
+      while (stack.length > 0) {
+        current = stack[stack.length - 1];
+        let neighbors = getNeighbors(current);
+
+        if (neighbors.length > 0) {
+          let nextInfo = neighbors[Math.floor(Math.random() * neighbors.length)];
+          let next = nextInfo.cell;
+
+          if (nextInfo.dir === 'top') { current.walls.top = false; next.walls.bottom = false; }
+          else if (nextInfo.dir === 'right') { current.walls.right = false; next.walls.left = false; }
+          else if (nextInfo.dir === 'bottom') { current.walls.bottom = false; next.walls.top = false; }
+          else if (nextInfo.dir === 'left') { current.walls.left = false; next.walls.right = false; }
+
+          next.visited = true;
+          stack.push(next);
+        } else {
+          stack.pop();
+        }
+      }
+
+      // Reset visited flags and add random loops
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c].visited = false;
+      for (let i = 0; i < 20; i++) {
+        let r = Math.floor(Math.random() * (ROWS - 2)) + 1;
+        let c = Math.floor(Math.random() * (COLS - 2)) + 1;
+        grid[r][c].walls.right = false;
+        grid[r][c + 1].walls.left = false;
+      }
+
+      drawMaze(bfsCtx);
+      drawMaze(dfsCtx);
+      drawMaze(astarCtx);
+      drawMaze(dijkstraCtx);
+      document.getElementById('bfsStats').innerText = 'Nodes visited: 0';
+      document.getElementById('dfsStats').innerText = 'Nodes visited: 0';
+      document.getElementById('astarStats').innerText = 'Nodes visited: 0';
+      document.getElementById('dijkstraStats').innerText = 'Nodes visited: 0';
+    }
+
+    function handleFileUpload(input) {
+      const file = input.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        parseMaze(e.target.result);
+      };
+      reader.readAsText(file);
+      input.value = '';
+    }
+
+    function parseMaze(content) {
+      const lines = content.split('\n').filter(l => l.trim().length > 0);
+      let startLine = 0;
+      if (lines[0].startsWith('Maze')) startLine = 1;
+
+      const mazeLines = lines.slice(startLine);
+      const textRows = mazeLines.length;
+      const textCols = Math.floor(mazeLines[0].length / 2);
+
+      // Validation: Ensure valid integer dimensions
+      if (!textRows || !textCols || isNaN(textRows) || isNaN(textCols)) {
+        alert("Could not parse maze dimensions. Please check the file format.");
+        return;
+      }
+
+      // AUTO-FIX: If dimensions are even, add a wall layer to make them odd.
+      if (textRows % 2 === 0) {
+        // Add a full wall row
+        const newRow = "".padStart(mazeLines[0].length, '█');
+        mazeLines.push(newRow);
+      }
+
+      let fixedCols = textCols;
+      if (textCols % 2 === 0) {
+        // Add "██" to the end of every row
+        for (let i = 0; i < mazeLines.length; i++) {
+          mazeLines[i] = mazeLines[i] + "██";
+        }
+        fixedCols++;
+      }
+
+      const fixedRows = mazeLines.length;
+      COLS = (fixedCols - 1) / 2;
+      ROWS = (fixedRows - 1) / 2;
+
+
+
+      [bfsCanvas, dfsCanvas, astarCanvas, dijkstraCanvas].forEach(canvas => {
+        canvas.width = COLS * SIZE;
+        canvas.height = ROWS * SIZE;
+      });
+
+      grid = [];
+      startNode = null;
+      endNode = null;
+
+      for (let r = 0; r < ROWS; r++) {
+        let row = [];
+        for (let c = 0; c < COLS; c++) {
+          let cell = new Cell(c, r);
+          const tr = 2 * r + 1;
+          const tc = 2 * c + 1;
+
+          const centerChunk = mazeLines[tr].substring(tc * 2, tc * 2 + 2);
+          if (centerChunk.includes('S')) startNode = { c, r };
+          if (centerChunk.includes('G')) endNode = { c, r };
+
+          const topChunk = mazeLines[tr - 1].substring(tc * 2, tc * 2 + 2);
+          cell.walls.top = topChunk.includes('█') || topChunk.includes('#');
+
+          const rightChunk = mazeLines[tr].substring((tc + 1) * 2, (tc + 1) * 2 + 2);
+          cell.walls.right = rightChunk.includes('█') || rightChunk.includes('#');
+
+          const bottomChunk = mazeLines[tr + 1].substring(tc * 2, tc * 2 + 2);
+          cell.walls.bottom = bottomChunk.includes('█') || bottomChunk.includes('#');
+
+          const leftChunk = mazeLines[tr].substring((tc - 1) * 2, (tc - 1) * 2 + 2);
+          cell.walls.left = leftChunk.includes('█') || leftChunk.includes('#');
+
+          row.push(cell);
+        }
+        grid.push(row);
+      }
+
+      if (!startNode) startNode = { c: 0, r: 0 };
+      if (!endNode) endNode = { c: COLS - 1, r: ROWS - 1 };
+
+      document.getElementById('resultsDashboard').style.display = 'none';
+      drawMaze(bfsCtx);
+      drawMaze(dfsCtx);
+      drawMaze(astarCtx);
+      drawMaze(dijkstraCtx);
+
+      document.getElementById('bfsStats').innerText = 'Nodes visited: 0';
+      document.getElementById('dfsStats').innerText = 'Nodes visited: 0';
+      document.getElementById('astarStats').innerText = 'Nodes visited: 0';
+      document.getElementById('dijkstraStats').innerText = 'Nodes visited: 0';
+    }
+
+    async function startRace() {
+      document.getElementById('btnGen').disabled = true;
+      document.getElementById('btnRace').disabled = true;
+      document.getElementById('resultsDashboard').style.display = 'none';
+
+      drawMaze(bfsCtx);
+      drawMaze(dfsCtx);
+      drawMaze(astarCtx);
+      drawMaze(dijkstraCtx);
+
+      const results = await Promise.all([runSearch('BFS'), runSearch('DFS'), runSearch('A*'), runSearch('Dijkstra')]);
+      results.sort((a, b) => a.duration - b.duration);
+      raceResults = results;
+
+      const tbody = document.getElementById('resultsBody');
+      tbody.innerHTML = '';
+      results.forEach((r, index) => {
+        tbody.innerHTML += `<tr><td>${index + 1}</td><td>${r.type}</td><td>${r.visited}</td><td>${r.pathLength}</td><td>${(r.duration / 1000).toFixed(2)}s</td></tr>`;
+      });
+      document.getElementById('resultsDashboard').style.display = 'block';
+
+      // Render Chart
+      const chartCtx = document.getElementById('resultsChart').getContext('2d');
+      if (raceChart) raceChart.destroy();
+
+      Chart.defaults.color = '#aaa';
+      Chart.defaults.borderColor = 'rgba(255, 255, 255, 0.1)';
+
+      const colorMap = {
+        'BFS': 'rgba(0, 243, 255, 0.6)',
+        'DFS': 'rgba(188, 19, 254, 0.6)',
+        'A*': 'rgba(255, 0, 100, 0.6)',
+        'Dijkstra': 'rgba(255, 165, 0, 0.6)'
+      };
+      const borderMap = {
+        'BFS': '#00f3ff',
+        'DFS': '#bc13fe',
+        'A*': '#ff0064',
+        'Dijkstra': '#ffa500'
+      };
+
+      raceChart = new Chart(chartCtx, {
+        type: 'bar',
+        data: {
+          labels: results.map(r => r.type),
+          datasets: [{
+            label: 'Nodes Visited',
+            data: results.map(r => r.visited),
+            backgroundColor: results.map(r => colorMap[r.type]),
+            borderColor: results.map(r => borderMap[r.type]),
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+
+      document.getElementById('btnGen').disabled = false;
+      document.getElementById('btnRace').disabled = false;
+    }
+
+    function downloadMazeGrid() {
+      const asciiRows = ROWS * 2 + 1;
+      const asciiCols = COLS * 2 + 1;
+      let asciiGrid = [];
+
+      // Initialize with Walls
+      for (let r = 0; r < asciiRows; r++) {
+        let row = [];
+        for (let c = 0; c < asciiCols; c++) {
+          row.push('██');
+        }
+        asciiGrid.push(row);
+      }
+
+      // Carve paths
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = grid[r][c];
+          const tr = r * 2 + 1;
+          const tc = c * 2 + 1;
+
+          // Center
+          if (r === startNode.r && c === startNode.c) asciiGrid[tr][tc] = 'S ';
+          else if (r === endNode.r && c === endNode.c) asciiGrid[tr][tc] = 'G ';
+          else asciiGrid[tr][tc] = '  ';
+
+          // Right Connection
+          if (!cell.walls.right && c < COLS - 1) {
+            asciiGrid[tr][tc + 1] = '  ';
+          }
+          // Bottom Connection
+          if (!cell.walls.bottom && r < ROWS - 1) {
+            asciiGrid[tr + 1][tc] = '  ';
+          }
+        }
+      }
+
+      const fileContent = `Maze (${asciiRows}x${asciiCols})\n` + asciiGrid.map(row => row.join('')).join('\n');
+
+      const blob = new Blob([fileContent], { type: 'text/plain' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `maze_${ROWS}x${COLS}_${Date.now()}.txt`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+    }
+
+    function downloadCSV() {
+      if (!raceResults || raceResults.length === 0) return;
+
+      const headers = ['Rank', 'Algorithm', 'Nodes Visited', 'Path Length', 'Time (s)'];
+      const rows = raceResults.map((r, index) => [
+        index + 1,
+        r.type,
+        r.visited,
+        r.pathLength,
+        (r.duration / 1000).toFixed(4)
+      ]);
+
+      const csvContent = [
+        headers.join(','),
+        ...rows.map(row => row.join(','))
+      ].join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'maze_race_results.csv';
+      a.click();
+      window.URL.revokeObjectURL(url);
+    }
+
+    function getAccessibleNeighbors(cell) {
+      let neighbors = [];
+      const { c, r } = cell;
+      if (!cell.walls.top && r > 0) neighbors.push(grid[r - 1][c]);
+      if (!cell.walls.right && c < COLS - 1) neighbors.push(grid[r][c + 1]);
+      if (!cell.walls.bottom && r < ROWS - 1) neighbors.push(grid[r + 1][c]);
+      if (!cell.walls.left && c > 0) neighbors.push(grid[r][c - 1]);
+      return neighbors;
+    }
+
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    function heuristic(a, b) {
+      return Math.abs(a.c - b.c) + Math.abs(a.r - b.r);
+    }
+
+    async function runSearch(type) {
+      const startTime = performance.now();
+      let struct = [grid[startNode.r][startNode.c]];
+      let visited = new Set();
+      if (type !== 'A*' && type !== 'Dijkstra') visited.add(struct[0]);
+
+      let parentMap = new Map();
+      let ctx = type === 'BFS' ? bfsCtx : (type === 'DFS' ? dfsCtx : (type === 'A*' ? astarCtx : dijkstraCtx));
+      let color = type === 'BFS' ? VISITED_COLOR_BFS : (type === 'DFS' ? VISITED_COLOR_DFS : (type === 'A*' ? VISITED_COLOR_ASTAR : VISITED_COLOR_DIJKSTRA));
+      let statsId = type === 'BFS' ? 'bfsStats' : (type === 'DFS' ? 'dfsStats' : (type === 'A*' ? 'astarStats' : 'dijkstraStats'));
+      let count = 0;
+      let end = grid[endNode.r][endNode.c];
+
+      // A* specific structures
+      let gScore = new Map();
+      let fScore = new Map();
+      if (type === 'A*' || type === 'Dijkstra') {
+        gScore.set(struct[0], 0);
+        if (type === 'A*') fScore.set(struct[0], heuristic(struct[0], end));
+      }
+
+      while (struct.length > 0) {
+        let current;
+        if (type === 'BFS') current = struct.shift();
+        else if (type === 'DFS') current = struct.pop();
+        else if (type === 'A*' || type === 'Dijkstra') {
+          if (type === 'A*') {
+            struct.sort((a, b) => (fScore.get(a) || Infinity) - (fScore.get(b) || Infinity));
+          } else {
+            struct.sort((a, b) => (gScore.get(a) || Infinity) - (gScore.get(b) || Infinity));
+          }
+          current = struct.shift();
+          if (visited.has(current)) continue;
+          visited.add(current);
+        }
+
+        count++;
+        document.getElementById(statsId).innerText = `Nodes visited: ${count}`;
+
+        if (current === end) {
+          let path = [];
+          while (current) { path.push(current); current = parentMap.get(current); }
+          for (let c of path.reverse()) { if (c !== path[0] && c !== path[path.length - 1]) { drawRect(ctx, c.c, c.r, PATH_COLOR); await sleep(document.getElementById('slowMotion').checked ? 100 : 20); } }
+          return { type, visited: count, pathLength: path.length, duration: performance.now() - startTime };
+        }
+        if (current !== grid[startNode.r][startNode.c]) drawRect(ctx, current.c, current.r, color);
+
+        for (let n of getAccessibleNeighbors(current)) {
+          if (type === 'A*' || type === 'Dijkstra') {
+            let tentative_g = gScore.get(current) + 1;
+            if (!gScore.has(n) || tentative_g < gScore.get(n)) {
+              parentMap.set(n, current);
+              gScore.set(n, tentative_g);
+              if (type === 'A*') fScore.set(n, tentative_g + heuristic(n, end));
+              if (!visited.has(n) && !struct.includes(n)) struct.push(n);
+            }
+          } else {
+            if (!visited.has(n)) { visited.add(n); parentMap.set(n, current); struct.push(n); }
+          }
+        }
+        const slowMo = document.getElementById('slowMotion').checked;
+        if (slowMo || count % 2 === 0) await sleep(slowMo ? 50 : 10);
+      }
+      return { type, visited: count, pathLength: 0, duration: performance.now() - startTime };
+    }
+
+    generateMaze();
+  </script>
+</body>
+
 </html>

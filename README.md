@@ -1,16 +1,29 @@
-# React + Vite
+# AI Search Algorithms (Python + Maze Pathfinder)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+This project implements foundational search strategies applied to a grid maze pathfinding problem: navigating from start to goal using graph traversal and heuristic guidance.
 
-Currently, two official plugins are available:
+## Algorithms Implemented
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+*   **Breadth-First Search (BFS)** – explores breadth-wise to ensure the shortest path.
+*   **Depth-First Search (DFS)** – aggressively dives deep into paths before backtracking.
+*   **A* Search (A-Star)** – combines cost and heuristic to find optimal paths efficiently.
 
-## React Compiler
+## Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+*   **Python**: CLI version with terminal visualization.
+*   **HTML/JavaScript**: Interactive web demonstration with race mode.
 
-## Expanding the ESLint configuration
+## Usage
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+### Python Version
+Run the script to see the algorithms solve a random maze in your terminal:
+```bash
+python maze_solver.py
+```
+
+### Web Version
+Open `index.html` in your browser to view the interactive maze race.
+
+## Custom Mazes
+You can upload your own custom `.txt` maze files to test specific scenarios.
+Please read **[MAZE_FORMAT.md](./MAZE_FORMAT.md)** for the required file structure and symbols.
